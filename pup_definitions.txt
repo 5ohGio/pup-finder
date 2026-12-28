@@ -1,0 +1,95 @@
+# PUP definitions -- edit this file, then run a new Scan (no restart needed).
+#
+# Add a [Product Name] section, then one entry per line as  key: value
+#   folder:    folder name to look for in AppData
+#   exe:       executable name to look for inside a matched folder
+#   installer: file name to look for in Downloads (and one subfolder level)
+#   registry:  text to look for in Uninstall registry entries (substring)
+#
+# Matching is case-insensitive. folder / exe / installer accept * and ?
+# wildcards, and ignore spaces, dashes, underscores and dots, so
+#   installer: *wavebrowser*   catches "Wave Browser - 2026.exe",
+#   "Setup_WaveBrowser (1).exe" and "wave-browser.msi.crdownload".
+# A leading * finds the name anywhere in the file name; no extension
+# means any file type. Because spaces are ignored, a leading * can match
+# across words ("*blazer*" hits "Trailblazer.docx"), so for short or
+# common words keep the leading * to .exe/.msi, or anchor at the start.
+# Lines starting with # are comments. To add a new item, just append a line.
+
+[Shift Browser]
+folder: shift
+folder: shiftbrowser*
+exe: shift*.exe
+installer: shift*.exe
+installer: shift*.msi
+installer: shift.dmg
+installer: shift.pkg
+installer: *shiftbrowser*
+installer: *shiftsetup*
+installer: *shiftinstaller*
+registry: shift browser
+registry: \shift\
+registry: /shift/
+
+[OneStart]
+folder: onestart*
+exe: onestart*.exe
+installer: onestart*
+installer: *onestart*.exe
+installer: *onestart*.msi
+registry: onestart
+registry: onestart.ai
+registry: onestart ai
+
+[Wave Browser]
+folder: wavebrowser*
+exe: wavebrowser*.exe
+installer: *wavebrowser*
+registry: wavebrowser
+registry: wave browser
+
+[Pulse Browser]
+folder: pulsebrowser*
+exe: pulsebrowser*.exe
+installer: *pulsebrowser*
+registry: pulsebrowser
+registry: pulse browser
+
+[Blazer Browser]
+folder: blazer*
+exe: blazer*.exe
+installer: blazer*
+installer: *blazerbrowser*
+installer: *blazer*.exe
+installer: *blazer*.msi
+registry: blazerbrowser
+registry: blazer browser
+registry: blazer
+
+[Wavesor]
+folder: wavesor*
+exe: wavesor*.exe
+installer: *wavesor*
+registry: wavesor
+
+[OneLaunch]
+folder: onelaunch*
+exe: onelaunch*.exe
+installer: onelaunch*
+installer: *onelaunch*.exe
+installer: *onelaunch*.msi
+registry: onelaunch
+registry: one launch
+
+# Global settings. Optional.
+#   appdata:   profile-relative folder to search for product folders
+#   scan_dir:  extra profile-relative folder searched for installers
+#              (one level deep), e.g. Desktop or Documents
+#   skip_dir:  folder name never walked when looking for executables
+[settings]
+appdata: AppData\Local
+appdata: AppData\Local\Programs
+appdata: AppData\Roaming
+scan_dir: Desktop
+scan_dir: Documents
+skip_dir: user data

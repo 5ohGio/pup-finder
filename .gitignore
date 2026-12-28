@@ -1,0 +1,8 @@
+# Scan output and local settings: contains computer names, user names and SIDs
+*.csv
+*.log
+PUPFinder_settings.json
+__pycache__/
+build/
+dist/
+*.spec

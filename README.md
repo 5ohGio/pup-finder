@@ -1,0 +1,76 @@
+# PUP Finder
+
+A Windows desktop tool that scans a remote computer for unwanted "browser" software such as OneStart, Wave Browser, OneLaunch and Shift, then removes the files an analyst selects.
+
+These programs often install per user, without admin rights. That spreads traces across every profile on a machine: AppData, Downloads, the registry, startup entries and scheduled tasks. PUP Finder checks those places in one scan.
+
+<!-- Add a screenshot here. Use made-up computer and user names. -->
+
+## What it does
+
+- Scans every user profile over the `C$` share for matching folders, executables and downloaded installers.
+- Checks uninstall entries, Software keys, Run keys and scheduled tasks with one PowerShell remoting call.
+- Temporarily loads the registry hives of logged-off users, so their entries are not missed, then unloads them.
+- Reads what to look for from [`pup_definitions.txt`](pup_definitions.txt), so adding a product needs no code change.
+- Exports results to CSV and keeps a running history of scans and removals.
+
+## Safety
+
+- Nothing is removed until you select it and confirm a list of exact paths.
+- Removal is limited to paths inside the remote `Users` folder.
+- **PUP Finder never deletes or edits registry entries, startup entries or scheduled tasks.** It only reports them, so you can review and remove them yourself. During a scan it temporarily loads the registry hives of logged-off users to read them, then unloads them.
+- Before deleting folders, it force-stops any programs running from them on the remote computer. Unsaved work in those programs is lost.
+- Selecting a folder or executable removes every folder found for that product in that user's profile. Removal is permanent.
+- Matching is by name, so review each finding before removing it.
+
+## Requirements
+
+- Windows with Python 3 (standard library only). The unit tests were run on Python 3.12.
+- Admin rights on the target, access to its `C$` share, and PowerShell remoting enabled
+
+## Run it
+
+```
+python pup_finder.py
+```
+
+Enter a computer name and select **Scan**.
+
+`PUPFinder_history.csv` is created next to the script. It records computer names, user names and paths, so keep it out of source control. The included `.gitignore` does this.
+
+## Design notes
+
+- Profile scans and the registry query run in parallel, because both mostly wait on the network.
+- Each directory is read once rather than checked file by file, which reduces round trips over SMB.
+- The registry data is filtered on the remote computer, so only likely matches are sent back.
+- If one remote section fails, the others still report, and the failure is shown as `NOT SCANNED` instead of as a clean result.
+
+## Testing status
+
+I tested earlier versions of this tool. This cleaned-up version still needs testing on Windows.
+
+The unit tests cover definition parsing, name matching, computer name validation and a profile scan of a temporary folder:
+
+```
+python -m unittest discover tests
+```
+
+Still to be checked on Windows with this version:
+
+- [ ] The app opens, and light and dark mode display correctly
+- [ ] A scan of a test computer with a logged-on and a logged-off user
+- [ ] Registry hives are unloaded after the scan
+- [ ] Removal of a test folder and installer
+- [ ] CSV export and scan history
+
+## Authorized use
+
+Use this only on computers you are authorized to administer.
+
+## How this was built
+
+Built with AI assistance. I defined the problem, requirements and workflow, and used AI to help write the code.
+
+## License
+
+[MIT](LICENSE)
