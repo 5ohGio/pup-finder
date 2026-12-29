@@ -47,7 +47,7 @@ Enter a computer name and select **Scan**. To scan your own PC, start PUP Finder
 
 ## Testing status
 
-I tested earlier versions of this tool. Windows testing of this cleaned-up version is in progress.
+I tested earlier versions of this tool, and tested this version on a single Windows virtual machine by scanning `localhost`.
 
 The unit tests cover definition parsing, name matching, computer name validation, incomplete scans and a profile scan of a temporary folder:
 
@@ -62,15 +62,13 @@ Checked on Windows with version 0.6.4, using decoy files on the same PC:
 - [x] CSV export contains the findings
 - [x] Removing the decoy folder and installer works, and the next scan finds nothing
 - [x] The scan history opens from the app
+- [x] A logged-off user's registry hive is loaded for the scan and unloaded afterwards
 
 Checked on Windows with version 0.6.2:
 
 - [x] A scan is marked incomplete when the remote PowerShell connection is refused
 
-Still to be checked on Windows:
-
-- [ ] A scan of a separate test computer with a logged-on and a logged-off user
-- [ ] Registry hives are unloaded after the scan
+Not tested with this version: scanning a separate computer over the network.
 
 ## Authorized use
 
