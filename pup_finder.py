@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.6.1"
+__version__ = "0.6.2"
 
 import csv
 import fnmatch
@@ -269,6 +269,11 @@ KIND_LABELS = {
     KIND_AUTOSTART: "Autostart entry",
     KIND_TASK: "Scheduled task",
 }
+
+
+def plural(label: str) -> str:
+    return label[:-1] + "ies" if label.endswith("entry") else label + "s"
+
 
 MACHINE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -1277,7 +1282,7 @@ class PupFinderApp(tk.Tk):
             style.configure(
                 f"{orient}.TScrollbar", background=c["heading"],
                 troughcolor=c["surface"], bordercolor=c["surface"],
-                arrowcolor=c["muted"], **flat,
+                arrowcolor=c["muted"], gripcount=0, **flat,
             )
             style.map(
                 f"{orient}.TScrollbar",
@@ -1317,18 +1322,21 @@ class PupFinderApp(tk.Tk):
         ttk.Label(
             outer, text="Browser PUP Finder", style="Title.TLabel"
         ).pack(anchor=tk.W)
-        ttk.Label(
+        subtitle = ttk.Label(
             outer,
             text=(
-                "Searches each user's AppData and Downloads (plus one subfolder), "
-                "the Uninstall registry, the Software hive, Run keys and "
-                "scheduled tasks for the products listed in "
-                "pup_definitions.txt (edit it and rescan). Logged-off users' "
-                "registry hives are loaded for the scan. Every scan is logged "
-                "to PUPFinder_history.csv."
+                "Searches every user profile, the registry, Run keys and scheduled "
+                "tasks for the products listed in pup_definitions.txt. Edit that "
+                "file and rescan to change what is found. Every scan is logged to "
+                "PUPFinder_history.csv."
             ),
             style="Muted.TLabel",
-        ).pack(anchor=tk.W, pady=(2, 12))
+        )
+        subtitle.pack(fill=tk.X, pady=(2, 12))
+        # Wrap to the window width instead of running off the edge.
+        subtitle.bind(
+            "<Configure>", lambda e: subtitle.configure(wraplength=e.width)
+        )
 
         # Toolbar
         toolbar = ttk.Frame(outer)
@@ -1377,18 +1385,12 @@ class PupFinderApp(tk.Tk):
                 style=f"Chip{kind}.TLabel", font=self.bold_font,
             ).pack(side=tk.LEFT)
             ttk.Label(
-                chip, text=label + "s", style="Card.TLabel", padding=(8, 5, 12, 5)
+                chip, text=plural(label), style="Card.TLabel", padding=(8, 5, 12, 5)
             ).pack(side=tk.LEFT)
 
-        # Results and log, with a draggable divider
-        panes = ttk.Panedwindow(outer, orient=tk.VERTICAL)
-        panes.pack(fill=tk.BOTH, expand=True)
-        panes.add(self._build_results(panes), weight=3)
-        panes.add(self._build_details(panes), weight=1)
-
-        # Footer
+        # Footer, packed first so the results area can never push it off screen
         footer = ttk.Frame(outer)
-        footer.pack(fill=tk.X, pady=(10, 0))
+        footer.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
         ttk.Label(
             footer, textvariable=self.status_var, style="Muted.TLabel"
         ).pack(side=tk.LEFT, fill=tk.X, expand=True)
@@ -1397,6 +1399,12 @@ class PupFinderApp(tk.Tk):
             command=self.remove_selected, state=tk.DISABLED,
         )
         self.remove_button.pack(side=tk.RIGHT)
+
+        # Results and log, with a draggable divider
+        panes = ttk.Panedwindow(outer, orient=tk.VERTICAL)
+        panes.pack(fill=tk.BOTH, expand=True)
+        panes.add(self._build_results(panes), weight=3)
+        panes.add(self._build_details(panes), weight=1)
 
         self._build_context_menu()
         self.machine_entry.focus_set()

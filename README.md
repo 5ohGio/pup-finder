@@ -2,6 +2,8 @@
 
 A Windows desktop tool that scans a remote computer for potentially unwanted programs (PUPs), mainly browsers and browser add-on apps such as OneStart, Wave Browser, OneLaunch and Shift. It then removes the files an analyst selects.
 
+![PUP Finder main window in dark mode, before a scan](docs/screenshot.png)
+
 These programs often install per user, without admin rights. That spreads traces across every profile on a machine: AppData, Downloads, Desktop, Documents, the registry, startup entries and scheduled tasks. PUP Finder checks those places in one scan.
 
 ## What it does

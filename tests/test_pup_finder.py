@@ -78,6 +78,15 @@ class ProfileScanTests(unittest.TestCase):
         )
 
 
+class LabelTests(unittest.TestCase):
+    def test_plurals(self):
+        self.assertEqual(
+            [pf.plural(label) for label in pf.KIND_LABELS.values()],
+            ["Folders", "Executables", "Downloaded installers", "Registry entries",
+             "Software hive keys", "Autostart entries", "Scheduled tasks"],
+        )
+
+
 class IncompleteScanTests(unittest.TestCase):
     """A scan that could not check everything must not look clean."""
 
