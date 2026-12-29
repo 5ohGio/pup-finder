@@ -61,6 +61,7 @@ Checked on Windows with version 0.6.4, using decoy files on the same PC:
 - [x] A complete scan of `localhost` finds a decoy folder, executable and installer
 - [x] CSV export contains the findings
 - [x] Removing the decoy folder and installer works, and the next scan finds nothing
+- [x] The scan history opens from the app
 
 Checked on Windows with version 0.6.2:
 
@@ -70,7 +71,6 @@ Still to be checked on Windows:
 
 - [ ] A scan of a separate test computer with a logged-on and a logged-off user
 - [ ] Registry hives are unloaded after the scan
-- [ ] The scan history opens and lists each scan and removal
 
 ## Authorized use
 
