@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 import csv
 import fnmatch
@@ -305,8 +305,9 @@ HISTORY_COLUMNS = (
 def append_history(machine: str, event: str, findings=(), note: str = "") -> Optional[str]:
     """Append rows to the history CSV. Returns an error message on failure.
 
-    event is Detected / Clean / ScanFailed / Removed. A scan with nothing
-    found still gets one Clean row so every scan run is recorded.
+    event is Detected / Clean / Incomplete / ScanFailed / Removed. A complete
+    scan with nothing found still gets one Clean row, so every scan run is
+    recorded. Incomplete means part of the machine could not be checked.
     """
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     by = os.environ.get("USERNAME", "")
@@ -415,8 +416,19 @@ def run_remote_ps(machine: str, script: str, timeout: int, label: str = "remote"
     return completed
 
 
-def list_dir(root: str) -> Optional[tuple[list[os.DirEntry], list[os.DirEntry]]]:
+def is_junction(entry: os.DirEntry) -> bool:
+    """True for directory junctions such as the legacy "My Music" link."""
+    info = entry.stat(follow_symlinks=False)
+    return getattr(info, "st_reparse_tag", 0) == 0xA0000003  # mount point tag
+
+
+def list_dir(
+    root: str, errors: Optional[list[str]] = None
+) -> Optional[tuple[list[os.DirEntry], list[os.DirEntry]]]:
     """Return (dirs, files) in one directory read, or None if unreadable.
+
+    A folder that exists but cannot be read is added to errors, so the scan
+    can be reported as incomplete. A missing folder is not an error.
 
     One scandir call replaces separate exists() / is_dir() checks, which
     matters because every check is a network round trip over SMB.
@@ -429,8 +441,7 @@ def list_dir(root: str) -> Optional[tuple[list[os.DirEntry], list[os.DirEntry]]]
             for entry in entries:
                 try:
                     if entry.is_dir(follow_symlinks=False):
-                        is_junction = getattr(entry, "is_junction", None)
-                        if not (is_junction and is_junction()):
+                        if not is_junction(entry):
                             dirs.append(entry)
                     elif entry.is_file(follow_symlinks=False):
                         files.append(entry)
@@ -438,6 +449,8 @@ def list_dir(root: str) -> Optional[tuple[list[os.DirEntry], list[os.DirEntry]]]
                     continue
     except OSError as error:
         log.debug("Cannot read %s: %s", root, error)
+        if errors is not None and not isinstance(error, FileNotFoundError):
+            errors.append(f"{root}: {error.strerror or error}")
         return None
     elapsed = time.monotonic() - started
     if elapsed >= SLOW_READ_SECONDS:
@@ -446,11 +459,13 @@ def list_dir(root: str) -> Optional[tuple[list[os.DirEntry], list[os.DirEntry]]]
     return dirs, files
 
 
-def find_files(root: str, product: Product) -> Iterator[str]:
+def find_files(
+    root: str, product: Product, errors: Optional[list[str]] = None
+) -> Iterator[str]:
     """Yield paths under root whose file name matches the product's executables."""
     stack = [root]
     while stack:
-        listing = list_dir(stack.pop())
+        listing = list_dir(stack.pop(), errors)
         if listing is None:
             continue
         dirs, files = listing
@@ -466,15 +481,17 @@ def scan_profile(user: str, profile_path: str):
     """Scan one user profile. Returns (findings, details, locations_scanned)."""
     findings: list[Finding] = []
     details = [f"PROFILE: {user}"]
+    errors: list[str] = []
     scanned = 0
     started = time.monotonic()
     log.debug("Profile %s: started", user)
 
     for relative in DEFS.appdata_locations:
         root = os.path.join(profile_path, relative)
-        listing = list_dir(root)
+        listing = list_dir(root, errors)
         if listing is None:
-            details.append(f"  NOT PRESENT: {root}")
+            if not errors or not errors[-1].startswith(f"{root}: "):
+                details.append(f"  NOT PRESENT: {root}")
             continue
         scanned += 1
         details.append(f"  SCANNED: {root}")
@@ -489,7 +506,7 @@ def scan_profile(user: str, profile_path: str):
                 Finding(product.name, KIND_FOLDER, user, folder.name, folder.path)
             )
             details.append(f"    FOUND FOLDER: {folder.path}")
-            for exe in find_files(folder.path, product):
+            for exe in find_files(folder.path, product, errors):
                 findings.append(
                     Finding(product.name, KIND_EXECUTABLE, user,
                             os.path.basename(exe), exe)
@@ -499,9 +516,10 @@ def scan_profile(user: str, profile_path: str):
     candidate_files: list[os.DirEntry] = []
     for relative in ("Downloads", *DEFS.extra_download_dirs):
         top = os.path.join(profile_path, relative)
-        listing = list_dir(top)
+        listing = list_dir(top, errors)
         if listing is None:
-            details.append(f"  NOT PRESENT: {top}")
+            if not errors or not errors[-1].startswith(f"{top}: "):
+                details.append(f"  NOT PRESENT: {top}")
             continue
 
         scanned += 1
@@ -510,7 +528,7 @@ def scan_profile(user: str, profile_path: str):
         for subfolder in listing[0]:
             scanned += 1
             details.append(f"  SCANNED ONE LEVEL: {subfolder.path}")
-            sub_listing = list_dir(subfolder.path)
+            sub_listing = list_dir(subfolder.path, errors)
             if sub_listing:
                 candidate_files.extend(sub_listing[1])
 
@@ -524,6 +542,7 @@ def scan_profile(user: str, profile_path: str):
             )
             details.append(f"    FOUND INSTALLER: {entry.path}")
 
+    details.extend(f"  NOT SCANNED: {error}" for error in errors)
     log.debug("Profile %s: finished in %.1fs, %d locations, %d findings",
               user, time.monotonic() - started, scanned, len(findings))
     return findings, details, scanned
@@ -746,7 +765,10 @@ def parse_registry(result: dict) -> tuple[list[Finding], list[str]]:
     hive_notes = [str(n) for n in (result.get("Hives") or []) if n]
     if hive_notes:
         details.append("  User hives:")
-        details.extend(f"    {note}" for note in hive_notes)
+        details.extend(
+            f"    NOT SCANNED: {note}" if "could not load hive" in note else f"    {note}"
+            for note in hive_notes
+        )
     for user in result.get("UnloadFailed") or []:
         details.append(
             f"  WARNING: could not unload {user}'s hive (HKU\\PUPFinder_<SID>). "
@@ -1604,9 +1626,16 @@ class PupFinderApp(tk.Tk):
             self.tree.heading(key, text=heading)
         if debugging():
             details = [*details, "", f"Debug log: {DEBUG_LOG_FILE}"]
-        history_error = append_history(
-            machine, "Detected" if findings else "Clean", findings
-        )
+        skipped = sum("NOT SCANNED" in line for line in details)
+        history_error = None
+        if findings:
+            history_error = append_history(machine, "Detected", findings)
+        if skipped:
+            history_error = append_history(
+                machine, "Incomplete", note=f"{skipped} item(s) not scanned"
+            ) or history_error
+        elif not findings:
+            history_error = append_history(machine, "Clean")
         if history_error:
             details = [*details, "", f"HISTORY NOT SAVED: {history_error}"]
         self.set_details(details)
@@ -1630,6 +1659,12 @@ class PupFinderApp(tk.Tk):
         else:
             self.status_var.set(
                 f"No browser PUP artifacts found on {machine} ({elapsed:.1f}s)."
+            )
+        if skipped:
+            self.status_var.set(
+                f"INCOMPLETE SCAN of {machine}: {len(findings)} artifact(s) found, "
+                f"but {skipped} item(s) could not be checked. See the lines "
+                "marked NOT SCANNED."
             )
 
     # ----- export ----------------------------------------------------------

@@ -1,10 +1,8 @@
 # PUP Finder
 
-A Windows desktop tool that scans a remote computer for unwanted "browser" software such as OneStart, Wave Browser, OneLaunch and Shift, then removes the files an analyst selects.
+A Windows desktop tool that scans a remote computer for potentially unwanted programs (PUPs), mainly browsers and browser add-on apps such as OneStart, Wave Browser, OneLaunch and Shift. It then removes the files an analyst selects.
 
-These programs often install per user, without admin rights. That spreads traces across every profile on a machine: AppData, Downloads, the registry, startup entries and scheduled tasks. PUP Finder checks those places in one scan.
-
-<!-- Add a screenshot here. Use made-up computer and user names. -->
+These programs often install per user, without admin rights. That spreads traces across every profile on a machine: AppData, Downloads, Desktop, Documents, the registry, startup entries and scheduled tasks. PUP Finder checks those places in one scan.
 
 ## What it does
 
@@ -43,13 +41,13 @@ Enter a computer name and select **Scan**.
 - Profile scans and the registry query run in parallel, because both mostly wait on the network.
 - Each directory is read once rather than checked file by file, which reduces round trips over SMB.
 - The registry data is filtered on the remote computer, so only likely matches are sent back.
-- If one remote section fails, the others still report, and the failure is shown as `NOT SCANNED` instead of as a clean result.
+- If part of a scan fails, the rest still reports. The failed part is listed as `NOT SCANNED`, and the scan is marked **incomplete** instead of clean, both on screen and in the history.
 
 ## Testing status
 
 I tested earlier versions of this tool. This cleaned-up version still needs testing on Windows.
 
-The unit tests cover definition parsing, name matching, computer name validation and a profile scan of a temporary folder:
+The unit tests cover definition parsing, name matching, computer name validation, incomplete scans and a profile scan of a temporary folder:
 
 ```
 python -m unittest discover tests
@@ -60,6 +58,7 @@ Still to be checked on Windows with this version:
 - [ ] The app opens, and light and dark mode display correctly
 - [ ] A scan of a test computer with a logged-on and a logged-off user
 - [ ] Registry hives are unloaded after the scan
+- [ ] A scan with PowerShell remoting turned off is marked incomplete
 - [ ] Removal of a test folder and installer
 - [ ] CSV export and scan history
 

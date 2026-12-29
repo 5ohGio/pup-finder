@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import pup_finder as pf  # noqa: E402
@@ -75,6 +76,42 @@ class ProfileScanTests(unittest.TestCase):
             [("OneStart", pf.KIND_EXECUTABLE), ("OneStart", pf.KIND_FOLDER),
              ("Wave Browser", pf.KIND_INSTALLER)],
         )
+
+
+class IncompleteScanTests(unittest.TestCase):
+    """A scan that could not check everything must not look clean."""
+
+    def test_unreadable_folder_is_reported_but_missing_folder_is_not(self):
+        with tempfile.TemporaryDirectory() as root:
+            with mock.patch.object(pf.os, "scandir", side_effect=PermissionError(13, "Access is denied")):
+                _, details, _ = pf.scan_profile("demo", root)
+            self.assertTrue(any("NOT SCANNED" in d for d in details))
+            self.assertFalse(any("NOT PRESENT" in d for d in details))
+            _, details, _ = pf.scan_profile("demo", root)
+            self.assertFalse(any("NOT SCANNED" in d for d in details))
+
+    def test_failed_remote_query_is_reported(self):
+        with mock.patch.object(pf, "run_remote_ps", side_effect=OSError("no WinRM")):
+            results = pf.scan_remote("DEMO-PC01")
+        self.assertTrue(all("NOT SCANNED" in details[1] for _, details in results))
+
+    def test_history_event(self):
+        finding = pf.Finding("OneStart", pf.KIND_FOLDER, "demo", "OneStart", "path")
+        cases = (
+            ([], ["ok"], ["Clean"]),
+            ([], ["  NOT SCANNED: x"], ["Incomplete"]),
+            ([finding], ["ok"], ["Detected"]),
+            ([finding], ["  NOT SCANNED: x"], ["Detected", "Incomplete"]),
+        )
+        for findings, details, expected in cases:
+            app = mock.MagicMock(scan_started=0.0)
+            with mock.patch.object(pf, "append_history", return_value=None) as history:
+                pf.PupFinderApp._scan_complete(app, "DEMO-PC01", findings, details, None)
+            self.assertEqual([c.args[1] for c in history.call_args_list], expected)
+
+    def test_unloadable_user_hive_is_reported(self):
+        _, details = pf.parse_registry({"Hives": ["demo : could not load hive (in use?)"]})
+        self.assertTrue(any("NOT SCANNED: demo" in d for d in details))
 
 
 if __name__ == "__main__":
