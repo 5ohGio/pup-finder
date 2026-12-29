@@ -34,7 +34,7 @@ These programs often install per user, without admin rights. That spreads traces
 python pup_finder.py
 ```
 
-Enter a computer name and select **Scan**.
+Enter a computer name and select **Scan**. To scan your own PC, start PUP Finder from an administrator window, turn on PowerShell remoting and enter `localhost`. Without administrator rights, Windows refuses the connection and the scan is marked incomplete.
 
 `PUPFinder_history.csv` is created next to the script. It records computer names, user names and paths, so keep it out of source control. The included `.gitignore` does this.
 
@@ -47,7 +47,7 @@ Enter a computer name and select **Scan**.
 
 ## Testing status
 
-I tested earlier versions of this tool. This cleaned-up version still needs testing on Windows.
+I tested earlier versions of this tool. Windows testing of this cleaned-up version is in progress.
 
 The unit tests cover definition parsing, name matching, computer name validation, incomplete scans and a profile scan of a temporary folder:
 
@@ -55,12 +55,17 @@ The unit tests cover definition parsing, name matching, computer name validation
 python -m unittest discover tests
 ```
 
-Still to be checked on Windows with this version:
+Checked on Windows, on version 0.6.2:
 
-- [ ] The app opens, and light and dark mode display correctly
-- [ ] A scan of a test computer with a logged-on and a logged-off user
+- [x] The app opens in dark mode
+- [x] A complete scan of `localhost` finds a decoy folder, executable and installer
+- [x] A scan is marked incomplete when the remote PowerShell connection is refused
+
+Still to be checked on Windows:
+
+- [ ] Light mode displays correctly
+- [ ] A scan of a separate test computer with a logged-on and a logged-off user
 - [ ] Registry hives are unloaded after the scan
-- [ ] A scan with PowerShell remoting turned off is marked incomplete
 - [ ] Removal of a test folder and installer
 - [ ] CSV export and scan history
 

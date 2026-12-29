@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.6.3"
+__version__ = "0.6.4"
 
 import csv
 import fnmatch
@@ -908,7 +908,9 @@ def scan_machine(machine: str) -> tuple[list[Finding], list[str]]:
 
     details = [f"Machine: {machine}", f"Users root: {users_root}"]
     details.append(
-        f"Definitions: {DEFINITIONS_FILE} ({len(DEFS.products)} products)"
+        # File name only: the full path can hold the analyst's user name.
+        f"Definitions: {os.path.basename(DEFINITIONS_FILE)} "
+        f"({len(DEFS.products)} products)"
     )
     details.extend(f"DEFINITIONS WARNING: {w}" for w in DEFS.warnings)
     details.append("")
