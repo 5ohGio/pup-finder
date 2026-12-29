@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.6.2"
+__version__ = "0.6.3"
 
 import csv
 import fnmatch
@@ -1277,12 +1277,14 @@ class PupFinderApp(tk.Tk):
             lightcolor=c["accent"], darkcolor=c["accent"], thickness=6,
         )
         style.configure("TPanedwindow", background=c["bg"])
-        style.configure("Sash", sashthickness=8, gripcount=0)
+        # Hide the grip marks. Tk 8.6 calls the option gripcount, Tk 9 gripsize.
+        no_grip = dict(gripcount=0, gripsize=0)
+        style.configure("Sash", sashthickness=8, **no_grip)
         for orient in ("Vertical", "Horizontal"):
             style.configure(
                 f"{orient}.TScrollbar", background=c["heading"],
                 troughcolor=c["surface"], bordercolor=c["surface"],
-                arrowcolor=c["muted"], gripcount=0, **flat,
+                arrowcolor=c["muted"], **no_grip, **flat,
             )
             style.map(
                 f"{orient}.TScrollbar",
