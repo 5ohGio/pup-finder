@@ -55,19 +55,22 @@ The unit tests cover definition parsing, name matching, computer name validation
 python -m unittest discover tests
 ```
 
-Checked on Windows, on version 0.6.2:
+Checked on Windows with version 0.6.4, using decoy files on the same PC:
 
-- [x] The app opens in dark mode
+- [x] The app displays correctly in light and dark mode
 - [x] A complete scan of `localhost` finds a decoy folder, executable and installer
+- [x] CSV export contains the findings
+- [x] Removing the decoy folder and installer works, and the next scan finds nothing
+
+Checked on Windows with version 0.6.2:
+
 - [x] A scan is marked incomplete when the remote PowerShell connection is refused
 
 Still to be checked on Windows:
 
-- [ ] Light mode displays correctly
 - [ ] A scan of a separate test computer with a logged-on and a logged-off user
 - [ ] Registry hives are unloaded after the scan
-- [ ] Removal of a test folder and installer
-- [ ] CSV export and scan history
+- [ ] The scan history opens and lists each scan and removal
 
 ## Authorized use
 
